@@ -305,10 +305,43 @@ export default function MindMap() {
   const recenter = useCallback(() => {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const root = state.nodes[state.rootId];
-    if (!root) return;
-    setViewport({ x: w / 2 - root.x, y: h / 2 - root.y, scale: 1 });
-  }, [state.nodes, state.rootId]);
+    const ids = state.order.filter((id) => state.nodes[id]);
+    if (ids.length === 0) return;
+
+    // Bounding box of all node centers, padded for node footprint
+    const NODE_PAD_X = 160; // approx half max node width
+    const NODE_PAD_Y = 40; // approx half node height
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity;
+    for (const id of ids) {
+      const n = state.nodes[id];
+      if (n.x - NODE_PAD_X < minX) minX = n.x - NODE_PAD_X;
+      if (n.y - NODE_PAD_Y < minY) minY = n.y - NODE_PAD_Y;
+      if (n.x + NODE_PAD_X > maxX) maxX = n.x + NODE_PAD_X;
+      if (n.y + NODE_PAD_Y > maxY) maxY = n.y + NODE_PAD_Y;
+    }
+
+    const mapW = Math.max(maxX - minX, 1);
+    const mapH = Math.max(maxY - minY, 1);
+
+    // Leave ~80px margin around for HUD/toolbar/help breathing room
+    const MARGIN = 80;
+    const availW = Math.max(w - MARGIN * 2, 100);
+    const availH = Math.max(h - MARGIN * 2, 100);
+
+    const scale = clamp(Math.min(availW / mapW, availH / mapH, 1), 0.25, 1);
+
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+
+    setViewport({
+      x: w / 2 - cx * scale,
+      y: h / 2 - cy * scale,
+      scale,
+    });
+  }, [state.nodes, state.order]);
 
   const autoArrange = useCallback(() => {
     updateState((s) => {
