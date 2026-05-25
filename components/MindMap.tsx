@@ -524,36 +524,6 @@ export default function MindMap() {
       </div>
 
       <div className="mm-toolbar">
-        <button
-          className="mm-btn"
-          onClick={() => {
-            if (selectedId) {
-              const id = addNode(selectedId);
-              if (id) {
-                setSelectedId(id);
-                setEditingId(id);
-              }
-            }
-          }}
-          title="Add child (Tab)"
-        >
-          + Child
-        </button>
-        <button
-          className="mm-btn"
-          onClick={() => {
-            if (selectedId) {
-              const id = addSibling(selectedId);
-              if (id) {
-                setSelectedId(id);
-                setEditingId(id);
-              }
-            }
-          }}
-          title="Add sibling (Enter)"
-        >
-          + Sibling
-        </button>
         <button className="mm-btn" onClick={autoArrange} title="Auto-arrange">
           ↻ Arrange
         </button>
