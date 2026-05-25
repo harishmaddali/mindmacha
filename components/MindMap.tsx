@@ -18,6 +18,8 @@ type MMNode = {
   x: number;
   y: number;
   manual: boolean; // true if user has dragged this node
+  width?: number; // user-resized width (px); undefined = auto
+  height?: number; // user-resized height (px); undefined = auto
 };
 
 type MapState = {
@@ -159,8 +161,18 @@ export default function MindMap() {
     moved: boolean;
   } | null>(null);
 
+  // Resizing a node
+  const resizeRef = useRef<{
+    id: string;
+    startX: number;
+    startY: number;
+    startW: number;
+    startH: number;
+  } | null>(null);
+
   const rootElRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const nodeElRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   /* ---- hydration & initial centering ---- */
   useEffect(() => {
@@ -373,6 +385,26 @@ export default function MindMap() {
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
+      // resize takes priority
+      if (resizeRef.current) {
+        const rr = resizeRef.current;
+        const dw = (e.clientX - rr.startX) / viewport.scale;
+        const dh = (e.clientY - rr.startY) / viewport.scale;
+        const newW = clamp(rr.startW + dw, 80, 800);
+        const newH = clamp(rr.startH + dh, 32, 600);
+        setState((prev) => ({
+          ...prev,
+          nodes: {
+            ...prev.nodes,
+            [rr.id]: {
+              ...prev.nodes[rr.id],
+              width: newW,
+              height: newH,
+            },
+          },
+        }));
+        return;
+      }
       // node drag
       if (dragRef.current) {
         const dr = dragRef.current;
@@ -409,7 +441,12 @@ export default function MindMap() {
         // After drag, re-layout descendants relative to new position
         setState((prev) => layout(prev));
       }
+      if (resizeRef.current) {
+        // Re-layout so siblings/children adjust to the new bounding size
+        setState((prev) => layout(prev));
+      }
       dragRef.current = null;
+      resizeRef.current = null;
       panStart.current = null;
       setPanning(false);
     };
@@ -518,6 +555,25 @@ export default function MindMap() {
     setEditingId(id);
   };
 
+  const onResizeHandleMouseDown = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const node = state.nodes[id];
+    if (!node) return;
+    const el = nodeElRefs.current[id];
+    // Fall back to current rendered size if no explicit width/height yet
+    const startW = node.width ?? (el ? el.offsetWidth : 160);
+    const startH = node.height ?? (el ? el.offsetHeight : 40);
+    resizeRef.current = {
+      id,
+      startX: e.clientX,
+      startY: e.clientY,
+      startW,
+      startH,
+    };
+    setSelectedId(id);
+  };
+
   /* ---- edges (SVG paths) ---- */
   const edges = useMemo(() => {
     const list: { id: string; d: string }[] = [];
@@ -579,8 +635,9 @@ export default function MindMap() {
           <kbd>Dbl-click</kbd> edit
         </div>
         <div>
-          <kbd>Del</kbd> remove · drag node to move · drag canvas to pan
+          <kbd>Del</kbd> remove · drag node to move · drag corner to resize
         </div>
+        <div>drag canvas to pan</div>
         <div>
           <kbd>⌘</kbd>+scroll to zoom · auto-saved locally
         </div>
@@ -604,19 +661,29 @@ export default function MindMap() {
           const isRoot = id === state.rootId;
           const isSel = selectedId === id;
           const isEdit = editingId === id;
+          const sizeStyle: React.CSSProperties = {};
+          if (n.width != null) {
+            sizeStyle.width = n.width;
+            sizeStyle.maxWidth = "none";
+          }
+          if (n.height != null) sizeStyle.height = n.height;
           return (
             <div
               key={id}
+              ref={(el) => {
+                nodeElRefs.current[id] = el;
+              }}
               className={[
                 "mm-node",
                 isRoot ? "root" : "",
                 isSel ? "selected" : "",
                 isEdit ? "editing" : "",
                 dragRef.current?.id === id ? "dragging" : "",
+                resizeRef.current?.id === id ? "resizing" : "",
               ]
                 .filter(Boolean)
                 .join(" ")}
-              style={{ left: n.x, top: n.y }}
+              style={{ left: n.x, top: n.y, ...sizeStyle }}
               onMouseDown={(e) => onNodeMouseDown(e, id)}
               onClick={(e) => onNodeClick(e, id)}
               onDoubleClick={(e) => onNodeDoubleClick(e, id)}
@@ -664,6 +731,13 @@ export default function MindMap() {
                 <span className="mm-placeholder">
                   {isRoot ? "What's on your mind?" : "idea…"}
                 </span>
+              )}
+              {isSel && !isEdit && (
+                <div
+                  className="mm-resize-handle"
+                  onMouseDown={(e) => onResizeHandleMouseDown(e, id)}
+                  title="Drag to resize"
+                />
               )}
             </div>
           );
