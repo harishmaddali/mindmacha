@@ -311,7 +311,7 @@ button {
 
 .mm-help {
   position: fixed;
-  bottom: 16px;
+  bottom: 64px;
   left: 16px;
   max-width: 340px;
   padding: 14px 16px;
@@ -322,6 +322,40 @@ button {
   line-height: 1.6;
   color: hsl(var(--muted-foreground));
   z-index: 50;
+}
+
+.mm-help-toggle {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: hsl(var(--card));
+  color: hsl(var(--muted-foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 50;
+  transition: background-color 120ms ease, border-color 120ms ease,
+    color 120ms ease;
+}
+
+.mm-help-toggle:hover {
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+  border-color: hsl(var(--ring));
+}
+
+.mm-help-toggle.open {
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--ring));
 }
 
 .mm-help h4 {
