@@ -143,6 +143,7 @@ export default function MindMap() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   // Viewport (pan + zoom)
   const [viewport, setViewport] = useState({ x: 0, y: 0, scale: 1 });
@@ -369,8 +370,10 @@ export default function MindMap() {
   /* ---- pan handlers ---- */
 
   const onCanvasMouseDown = (e: React.MouseEvent) => {
-    // Only background, not a node
-    if ((e.target as HTMLElement).closest(".mm-node")) return;
+    // Only background, not a node or floating UI
+    const t = e.target as HTMLElement;
+    if (t.closest(".mm-node")) return;
+    if (t.closest(".mm-help") || t.closest(".mm-help-toggle")) return;
     panStart.current = {
       x: e.clientX,
       y: e.clientY,
@@ -480,6 +483,29 @@ export default function MindMap() {
       };
     });
   };
+
+  /* ---- help panel: close on Esc / outside click ---- */
+  useEffect(() => {
+    if (!helpOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setHelpOpen(false);
+      }
+    };
+    const onDocMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest(".mm-help") || target.closest(".mm-help-toggle")) return;
+      setHelpOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDocMouseDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDocMouseDown);
+    };
+  }, [helpOpen]);
 
   /* ---- keyboard ---- */
   useEffect(() => {
@@ -628,20 +654,37 @@ export default function MindMap() {
         </button>
       </div>
 
-      <div className="mm-help">
-        <h4>Type freely. Map your thoughts.</h4>
-        <div>
-          <kbd>Enter</kbd> sibling · <kbd>Tab</kbd> child ·{" "}
-          <kbd>Dbl-click</kbd> edit
+      {helpOpen && (
+        <div className="mm-help" role="dialog" aria-label="Keyboard shortcuts and help">
+          <h4>Type freely. Map your thoughts.</h4>
+          <div>
+            <kbd>Enter</kbd> sibling · <kbd>Tab</kbd> child ·{" "}
+            <kbd>Dbl-click</kbd> edit
+          </div>
+          <div>
+            <kbd>Del</kbd> remove · drag node to move · drag corner to resize
+          </div>
+          <div>drag canvas to pan</div>
+          <div>
+            <kbd>⌘</kbd>+scroll to zoom · auto-saved locally
+          </div>
         </div>
-        <div>
-          <kbd>Del</kbd> remove · drag node to move · drag corner to resize
-        </div>
-        <div>drag canvas to pan</div>
-        <div>
-          <kbd>⌘</kbd>+scroll to zoom · auto-saved locally
-        </div>
-      </div>
+      )}
+
+      <button
+        type="button"
+        className={`mm-help-toggle ${helpOpen ? "open" : ""}`}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          setHelpOpen((v) => !v);
+        }}
+        aria-label={helpOpen ? "Close help" : "Open help"}
+        aria-expanded={helpOpen}
+        title="Help"
+      >
+        ?
+      </button>
 
       {/* Viewport */}
       <div className="mm-viewport" style={{ transform }}>
