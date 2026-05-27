@@ -664,9 +664,13 @@ export default function MindMap() {
           const sizeStyle: React.CSSProperties = {};
           if (n.width != null) {
             sizeStyle.width = n.width;
+            sizeStyle.minWidth = n.width;
             sizeStyle.maxWidth = "none";
           }
-          if (n.height != null) sizeStyle.height = n.height;
+          if (n.height != null) {
+            sizeStyle.height = n.height;
+            sizeStyle.minHeight = n.height;
+          }
           return (
             <div
               key={id}

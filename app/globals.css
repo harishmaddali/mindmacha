@@ -141,7 +141,8 @@ button {
 .mm-node {
   position: absolute;
   transform: translate(-50%, -50%);
-  min-width: 80px;
+  min-width: 120px;
+  min-height: 120px;
   max-width: 280px;
   overflow: hidden;
   padding: 10px 14px;
@@ -155,6 +156,10 @@ button {
   cursor: grab;
   white-space: pre-wrap;
   word-wrap: break-word;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   transition: border-color 120ms ease, background-color 120ms ease,
     color 120ms ease;
 }
@@ -202,6 +207,7 @@ button {
   margin: 0;
   overflow: hidden;
   min-height: 1.35em;
+  text-align: center;
 }
 
 .mm-node-input::placeholder {
